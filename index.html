@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>😊 ¡Amigos del Mundo! - Juego de Tolerancia</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  :root{
+    --pink:#FF6B9D;--pink-light:#FFD6E8;
+    --purple:#A855F7;--purple-light:#E9D5FF;
+    --blue:#3B82F6;--blue-light:#DBEAFE;
+    --green:#22C55E;--green-light:#DCFCE7;
+    --orange:#F97316;--orange-light:#FFEDD5;
+    --yellow:#EAB308;--yellow-light:#FEF9C3;
+    --red:#EF4444;--red-light:#FEE2E2;
+    --teal:#14B8A6;--teal-light:#CCFBF1;
+  }
+
+  body{
+    font-family:'Nunito',sans-serif;
+    min-height:100vh;
+    background:#1a0533;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* FONDO ANIMADO */
+  .bg-stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden;}
+  .star{position:absolute;border-radius:50%;animation:twinkle 2s infinite alternate;}
+  @keyframes twinkle{0%{opacity:.3;transform:scale(1);}100%{opacity:1;transform:scale(1.3);}}
+
+  .floating-emoji{position:fixed;font-size:2.5rem;animation:floatAround 8s infinite linear;pointer-events:none;z-index:0;opacity:.3;}
+  @keyframes floatAround{0%{transform:translateY(100vh) rotate(0deg);opacity:0;}10%{opacity:.3;}90%{opacity:.3;}100%{transform:translateY(-10vh) rotate(360deg);opacity:0;}}
+
+  /* CONTENEDOR PRINCIPAL */
+  #app{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+
+  /* PANTALLA DE INICIO */
+  .screen{width:100%;max-width:700px;display:none;flex-direction:column;align-items:center;gap:20px;}
+  .screen.active{display:flex;}
+
+  .title-card{
+    background:linear-gradient(135deg,#FF6B9D,#A855F7,#3B82F6);
+    border-radius:32px;padding:40px 30px;text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+    width:100%;position:relative;overflow:hidden;
+  }
+  .title-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,.1) 0%,transparent 60%);animation:shimmer 3s infinite;}
+  @keyframes shimmer{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+
+  .game-title{font-size:clamp(2rem,6vw,3.5rem);font-weight:900;color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.2);line-height:1.1;}
+  .game-subtitle{font-size:clamp(1rem,3vw,1.4rem);color:rgba(255,255,255,.9);margin-top:10px;font-weight:600;}
+
+  .mascot{font-size:clamp(4rem,10vw,7rem);display:block;animation:bounce 1s infinite alternate;filter:drop-shadow(0 10px 20px rgba(0,0,0,.3));}
+  @keyframes bounce{0%{transform:translateY(0) rotate(-5deg);}100%{transform:translateY(-15px) rotate(5deg);}}
+
+  .start-btn{
+    background:linear-gradient(135deg,#22C55E,#14B8A6);
+    color:#fff;font-size:clamp(1.3rem,4vw,1.8rem);font-weight:900;
+    border:none;border-radius:50px;padding:20px 60px;cursor:pointer;
+    box-shadow:0 8px 0 rgba(0,0,0,.2),0 12px 30px rgba(34,197,94,.4);
+    transition:all .15s;font-family:'Nunito',sans-serif;
+    position:relative;
+  }
+  .start-btn:hover{transform:translateY(-3px);box-shadow:0 11px 0 rgba(0,0,0,.2),0 16px 40px rgba(34,197,94,.5);}
+  .start-btn:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.2);}
+
+  /* PANTALLA DE JUEGO */
+  #game-screen{gap:16px;}
+
+  .progress-container{width:100%;background:rgba(255,255,255,.1);border-radius:50px;height:20px;overflow:hidden;backdrop-filter:blur(10px);}
+  .progress-fill{height:100%;background:linear-gradient(90deg,#FF6B9D,#A855F7,#3B82F6,#22C55E);border-radius:50px;transition:width .5s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden;}
+  .progress-fill::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);animation:progressShine 2s infinite;}
+  @keyframes progressShine{100%{left:200%;}}
+
+  .score-bar{display:flex;justify-content:space-between;align-items:center;width:100%;}
+  .score-pill{background:rgba(255,255,255,.15);backdrop-filter:blur(10px);border-radius:50px;padding:8px 20px;color:#fff;font-weight:800;font-size:1.1rem;border:2px solid rgba(255,255,255,.2);}
+  .question-counter{color:rgba(255,255,255,.8);font-weight:700;font-size:1rem;}
+
+  .question-card{
+    background:rgba(255,255,255,.95);
+    border-radius:28px;padding:clamp(20px,4vw,35px);
+    text-align:center;width:100%;
+    box-shadow:0 20px 50px rgba(0,0,0,.3);
+    transition:all .3s;
+  }
+
+  .question-emoji{font-size:clamp(3rem,8vw,5rem);display:block;margin-bottom:15px;animation:questionPop .4s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes questionPop{0%{transform:scale(0) rotate(-20deg);}100%{transform:scale(1) rotate(0deg);}}
+
+  .question-text{font-size:clamp(1.1rem,3.5vw,1.5rem);font-weight:800;color:#2d1b69;line-height:1.4;}
+
+  .options-grid{display:grid;grid-template-columns:1fr;gap:12px;width:100%;margin-top:10px;}
+
+  .option-btn{
+    background:#fff;
+    border:3px solid #e2e8f0;
+    border-radius:20px;padding:16px 20px;
+    font-size:clamp(1rem,3vw,1.25rem);font-weight:700;
+    cursor:pointer;transition:all .15s;
+    font-family:'Nunito',sans-serif;
+    color:#2d1b69;
+    display:flex;align-items:center;gap:15px;
+    text-align:left;position:relative;overflow:hidden;
+  }
+  .option-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0),rgba(255,255,255,.5));opacity:0;transition:.2s;}
+  .option-btn:hover:not(:disabled){transform:translateY(-3px) scale(1.01);box-shadow:0 10px 25px rgba(0,0,0,.15);border-color:#A855F7;}
+  .option-btn:hover:not(:disabled)::before{opacity:1;}
+  .option-btn:active:not(:disabled){transform:scale(.98);}
+
+  .option-emoji{font-size:clamp(1.8rem,4vw,2.5rem);flex-shrink:0;}
+  .option-text{flex:1;line-height:1.3;}
+
+  .option-btn.correct{background:linear-gradient(135deg,#22C55E,#16a34a);border-color:#22C55E;color:#fff;transform:scale(1.03);}
+  .option-btn.wrong{background:linear-gradient(135deg,#f87171,#ef4444);border-color:#ef4444;color:#fff;animation:shake .4s;}
+  .option-btn:disabled{cursor:default;}
+
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+
+  /* FEEDBACK */
+  .feedback-bubble{
+    display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
+    background:#fff;border-radius:30px;padding:30px 40px;text-align:center;
+    box-shadow:0 30px 80px rgba(0,0,0,.4);z-index:100;
+    animation:popIn .4s cubic-bezier(.34,1.56,.64,1) forwards;
+    min-width:280px;max-width:90vw;
+  }
+  .feedback-bubble.show{display:block;}
+  @keyframes popIn{0%{transform:translate(-50%,-50%) scale(0) rotate(-5deg);}100%{transform:translate(-50%,-50%) scale(1) rotate(0deg);}}
+
+  .feedback-emoji-big{font-size:4rem;display:block;animation:spinIn .5s;}
+  @keyframes spinIn{0%{transform:rotate(-180deg) scale(0);}100%{transform:rotate(0deg) scale(1);}}
+  .feedback-msg{font-size:1.5rem;font-weight:900;margin-top:10px;}
+  .feedback-sub{font-size:1rem;color:#666;margin-top:6px;}
+
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;}
+  .overlay.show{display:block;}
+
+  /* CONFETI */
+  .confetti-piece{
+    position:fixed;pointer-events:none;z-index:200;
+    width:12px;height:12px;
+    animation:confettiFall 3s linear forwards;
+  }
+  @keyframes confettiFall{
+    0%{transform:translateY(-20px) rotate(0deg);opacity:1;}
+    100%{transform:translateY(110vh) rotate(720deg);opacity:0;}
+  }
+
+  /* PANTALLA FINAL */
+  #result-screen{gap:20px;}
+
+  .result-card{
+    background:rgba(255,255,255,.95);
+    border-radius:28px;padding:clamp(25px,5vw,45px);
+    text-align:center;width:100%;
+    box-shadow:0 20px 50px rgba(0,0,0,.3);
+  }
+
+  .result-trophy{font-size:6rem;display:block;animation:trophyBounce 1s infinite alternate;}
+  @keyframes trophyBounce{0%{transform:translateY(0) scale(1);}100%{transform:translateY(-15px) scale(1.1);}  }
+
+  .result-title{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:900;color:#2d1b69;margin:15px 0;}
+
+  .stars-row{display:flex;justify-content:center;gap:10px;margin:15px 0;}
+  .result-star{font-size:clamp(2rem,5vw,3.5rem);transition:transform .3s;animation:starPop .5s cubic-bezier(.34,1.56,.64,1) both;}
+  .result-star.dim{opacity:.25;}
+  @keyframes starPop{0%{transform:scale(0);}100%{transform:scale(1);}}
+
+  .score-display{
+    background:linear-gradient(135deg,#A855F7,#3B82F6);
+    border-radius:20px;padding:20px;margin:20px 0;color:#fff;
+  }
+  .score-num{font-size:clamp(3rem,8vw,5rem);font-weight:900;line-height:1;}
+  .score-label{font-size:1.1rem;opacity:.85;}
+
+  .result-msg{font-size:clamp(1rem,3vw,1.25rem);color:#555;line-height:1.5;}
+
+  .play-again-btn{
+    background:linear-gradient(135deg,#FF6B9D,#A855F7);
+    color:#fff;font-size:clamp(1.2rem,3.5vw,1.6rem);font-weight:900;
+    border:none;border-radius:50px;padding:18px 50px;cursor:pointer;
+    box-shadow:0 8px 0 rgba(0,0,0,.2),0 12px 30px rgba(168,85,247,.4);
+    transition:all .15s;font-family:'Nunito',sans-serif;margin-top:10px;
+  }
+  .play-again-btn:hover{transform:translateY(-3px);}
+  .play-again-btn:active{transform:translateY(4px);}
+
+  /* ANIMACIÓN DE ENTRADA DE PREGUNTA */
+  .question-enter{animation:slideInUp .4s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes slideInUp{0%{transform:translateY(40px);opacity:0;}100%{transform:translateY(0);opacity:1;}}
+
+  /* PULSO DE OPCIÓN CORRECTA */
+  @keyframes correctPulse{
+    0%{box-shadow:0 0 0 0 rgba(34,197,94,.5);}
+    70%{box-shadow:0 0 0 20px rgba(34,197,94,0);}
+    100%{box-shadow:0 0 0 0 rgba(34,197,94,0);}
+  }
+  .option-btn.correct{animation:correctPulse .5s;}
+
+  /* ERROR SUAVE */
+  @keyframes wobble{
+    0%,100%{transform:rotate(0deg);}
+    25%{transform:rotate(-3deg) scale(.98);}
+    75%{transform:rotate(3deg) scale(.98);}
+  }
+  .option-btn.wrong{animation:shake .4s, wobble .4s .4s;}
+
+  @media(max-width:480px){
+    .option-btn{padding:14px 16px;}
+    .feedback-bubble{padding:20px 25px;}
+    .result-card{padding:20px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-stars" id="bgStars"></div>
+<div id="floatingEmojis"></div>
+
+<div id="app">
+
+  <!-- PANTALLA DE INICIO -->
+  <div class="screen active" id="start-screen">
+    <div class="title-card">
+      <span class="mascot">😊</span>
+      <h1 class="game-title">¡Amigos<br>del Mundo!</h1>
+      <p class="game-subtitle">Un juego sobre amor, respeto y amistad 💛</p>
+    </div>
+    <div style="display:flex;gap:15px;flex-wrap:wrap;justify-content:center;">
+      <div style="background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border-radius:20px;padding:15px 20px;color:#fff;font-weight:700;font-size:1rem;text-align:center;border:2px solid rgba(255,255,255,.2);">
+        <span style="font-size:2rem;display:block;">🎮</span>10 preguntas
+      </div>
+      <div style="background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border-radius:20px;padding:15px 20px;color:#fff;font-weight:700;font-size:1rem;text-align:center;border:2px solid rgba(255,255,255,.2);">
+        <span style="font-size:2rem;display:block;">⭐</span>Gana estrellas
+      </div>
+      <div style="background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border-radius:20px;padding:15px 20px;color:#fff;font-weight:700;font-size:1rem;text-align:center;border:2px solid rgba(255,255,255,.2);">
+        <span style="font-size:2rem;display:block;">🎉</span>¡Diviértete!
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">¡Jugar ahora! 🚀</button>
+  </div>
+
+  <!-- PANTALLA DE JUEGO -->
+  <div class="screen" id="game-screen">
+    <div class="score-bar">
+      <div class="score-pill">⭐ <span id="score-display">0</span> puntos</div>
+      <div class="question-counter">Pregunta <span id="q-num">1</span> de 10</div>
+    </div>
+    <div class="progress-container">
+      <div class="progress-fill" id="progress-fill" style="width:10%"></div>
+    </div>
+    <div class="question-card" id="question-card">
+      <span class="question-emoji" id="q-emoji">🌟</span>
+      <p class="question-text" id="q-text"></p>
+    </div>
+    <div class="options-grid" id="options-grid"></div>
+  </div>
+
+  <!-- PANTALLA FINAL -->
+  <div class="screen" id="result-screen">
+    <div class="result-card">
+      <span class="result-trophy" id="result-emoji">🏆</span>
+      <h2 class="result-title" id="result-title">¡Lo lograste!</h2>
+      <div class="stars-row" id="stars-row"></div>
+      <div class="score-display">
+        <div class="score-num" id="final-score">0</div>
+        <div class="score-label">puntos de 10</div>
+      </div>
+      <p class="result-msg" id="result-msg"></p>
+    </div>
+    <button class="play-again-btn" onclick="resetGame()">🔄 ¡Jugar de nuevo!</button>
+  </div>
+
+</div>
+
+<!-- OVERLAY + FEEDBACK -->
+<div class="overlay" id="overlay"></div>
+<div class="feedback-bubble" id="feedback-bubble">
+  <span class="feedback-emoji-big" id="fb-emoji"></span>
+  <div class="feedback-msg" id="fb-msg"></div>
+  <div class="feedback-sub" id="fb-sub"></div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    emoji:"🤝",
+    text:"Tu amigo está triste porque perdió su juguete favorito. ¿Qué haces tú?",
+    options:[
+      {emoji:"🫂",text:"Le doy un abrazo y le digo que lo ayudo a buscar",correct:true},
+      {emoji:"😂",text:"Me río porque es gracioso",correct:false},
+      {emoji:"🏃",text:"Me voy a jugar solo sin decirle nada",correct:false}
+    ],
+    goodMsg:"¡Eres muy empático! 🌟",
+    goodSub:"Ayudar a los amigos cuando están tristes es maravilloso."
+  },
+  {
+    emoji:"🎨",
+    text:"Un niño nuevo llega a tu clase y es diferente a ti. ¿Qué haces?",
+    options:[
+      {emoji:"👋",text:"Lo saludo y lo invito a jugar conmigo",correct:true},
+      {emoji:"🙈",text:"Lo ignoro completamente",correct:false},
+      {emoji:"😠",text:"Le digo que no puede jugar con nosotros",correct:false}
+    ],
+    goodMsg:"¡Qué gran amigo! 💛",
+    goodSub:"Incluir a todos es muy bonito."
+  },
+  {
+    emoji:"🍎",
+    text:"Solo tienes una manzana y tu amigo tiene hambre. ¿Qué haces?",
+    options:[
+      {emoji:"😤",text:"Me la como toda yo solo",correct:false},
+      {emoji:"🤲",text:"La parto por la mitad y comparto con mi amigo",correct:true},
+      {emoji:"🏃",text:"Salgo corriendo para que no me la pidan",correct:false}
+    ],
+    goodMsg:"¡Compartir es amar! 🍎💛",
+    goodSub:"Compartir con los demás nos hace felices."
+  },
+  {
+    emoji:"🗣️",
+    text:"Tu amigo está hablando y tú quieres decir algo. ¿Qué haces?",
+    options:[
+      {emoji:"🤫",text:"Espero a que termine de hablar para hablar yo",correct:true},
+      {emoji:"😤",text:"Lo interrumpo porque lo que quiero decir es más importante",correct:false},
+      {emoji:"😤",text:"Le grito para que me escuchen",correct:false}
+    ],
+    goodMsg:"¡Muy bien! Escuchar es importante 👂",
+    goodSub:"Esperar nuestro turno muestra respeto."
+  },
+  {
+    emoji:"🌍",
+    text:"Ves que un niño de otro país come comida diferente. ¿Qué haces?",
+    options:[
+      {emoji:"😝",text:"Me burlo y le digo que su comida se ve fea",correct:false},
+      {emoji:"🤔",text:"Le pregunto con curiosidad cómo se llama su comida",correct:true},
+      {emoji:"🙈",text:"Me alejo porque no me gusta lo diferente",correct:false}
+    ],
+    goodMsg:"¡Eres muy curioso y respetuoso! 🌍",
+    goodSub:"Las diferencias nos hacen especiales."
+  },
+  {
+    emoji:"😢",
+    text:"Sin querer le rompes el dibujo a tu compañero. ¿Qué haces?",
+    options:[
+      {emoji:"🏃",text:"Corro para que no sepan que fui yo",correct:false},
+      {emoji:"😐",text:"No digo nada y me hago el que no pasó nada",correct:false},
+      {emoji:"🙏",text:"Le pido perdón y le ofrezco ayudar a hacer uno nuevo",correct:true}
+    ],
+    goodMsg:"¡Muy honesto y valiente! 💪",
+    goodSub:"Pedir perdón nos hace mejores personas."
+  },
+  {
+    emoji:"🧩",
+    text:"Quieres jugar con un juguete que otro niño está usando. ¿Qué haces?",
+    options:[
+      {emoji:"😡",text:"Se lo arrebato porque yo quiero jugar ahora",correct:false},
+      {emoji:"🤗",text:"Le pregunto amablemente si puedo jugar después",correct:true},
+      {emoji:"😭",text:"Me pongo a llorar y a gritar hasta que me lo den",correct:false}
+    ],
+    goodMsg:"¡Eres muy amable! 🌟",
+    goodSub:"Pedir las cosas con respeto funciona mejor."
+  },
+  {
+    emoji:"💪",
+    text:"Un niño no puede cargar su mochila porque es muy pesada. ¿Qué haces?",
+    options:[
+      {emoji:"😐",text:"Lo miro y sigo caminando",correct:false},
+      {emoji:"😂",text:"Me río porque parece chistoso",correct:false},
+      {emoji:"🤝",text:"Le ofrezco ayuda a cargarla un rato",correct:true}
+    ],
+    goodMsg:"¡Eres un súper amigo! 🦸",
+    goodSub:"Ayudar a los demás es un superpoder."
+  },
+  {
+    emoji:"🎮",
+    text:"Estás jugando y tu equipo pierde. ¿Cómo reaccionas?",
+    options:[
+      {emoji:"🎉",text:"Felicito al equipo ganador y acepto el resultado",correct:true},
+      {emoji:"😤",text:"Me enojo y digo que hicieron trampa",correct:false},
+      {emoji:"😭",text:"Lloro y me niego a seguir jugando",correct:false}
+    ],
+    goodMsg:"¡Eres un buen deportista! 🏆",
+    goodSub:"Perder con gracia es señal de madurez."
+  },
+  {
+    emoji:"🌈",
+    text:"Ves que alguien está siendo molestado por otros niños. ¿Qué haces?",
+    options:[
+      {emoji:"🙈",text:"Me hago el que no vi nada",correct:false},
+      {emoji:"😈",text:"Me uno a los que lo molestan",correct:false},
+      {emoji:"🛡️",text:"Lo defiendo y busco ayuda de un adulto",correct:true}
+    ],
+    goodMsg:"¡Eres un verdadero héroe! 🦸‍♀️",
+    goodSub:"Defender a los demás es lo más valiente."
+  }
+];
+
+const WRONG_MSGS = [
+  {emoji:"🤔",msg:"¡Casi! Inténtalo de nuevo",sub:"Piensa bien, ¡tú puedes!"},
+  {emoji:"💫",msg:"Hmm, vuelve a intentarlo",sub:"¡Estás muy cerca!"},
+  {emoji:"🌟",msg:"¡No te rindas!",sub:"Piensa en lo que haría un buen amigo."},
+  {emoji:"🎯",msg:"¡Sigue intentando!",sub:"¡Ya casi llegas!"},
+];
+
+let currentQ=0, score=0, answered=false;
+
+function buildBg(){
+  const s=document.getElementById('bgStars');
+  for(let i=0;i<80;i++){
+    const d=document.createElement('div');
+    d.className='star';
+    const size=Math.random()*4+2;
+    const colors=['#FF6B9D','#A855F7','#3B82F6','#22C55E','#EAB308','#F97316','#fff'];
+    d.style.cssText=`width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};left:${Math.random()*100}%;top:${Math.random()*100}%;animation-duration:${1+Math.random()*3}s;animation-delay:${Math.random()*3}s;`;
+    s.appendChild(d);
+  }
+  const fe=document.getElementById('floatingEmojis');
+  const emojis=['🌈','⭐','💛','🌸','🦋','🌟','💜','🎈','🌺','✨','🎀','💚'];
+  for(let i=0;i<8;i++){
+    const d=document.createElement('div');
+    d.className='floating-emoji';
+    d.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    d.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()*8}s;animation-duration:${8+Math.random()*6}s;font-size:${2+Math.random()*2}rem;`;
+    fe.appendChild(d);
+  }
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame(){
+  currentQ=0;score=0;
+  showScreen('game-screen');
+  loadQuestion();
+}
+
+function loadQuestion(){
+  answered=false;
+  const q=QUESTIONS[currentQ];
+  document.getElementById('q-num').textContent=currentQ+1;
+  document.getElementById('score-display').textContent=score;
+  document.getElementById('progress-fill').style.width=((currentQ)/10*100+10)+'%';
+
+  const qCard=document.getElementById('question-card');
+  qCard.classList.remove('question-enter');
+  void qCard.offsetWidth;
+  qCard.classList.add('question-enter');
+
+  document.getElementById('q-emoji').textContent=q.emoji;
+  document.getElementById('q-text').textContent=q.text;
+
+  const grid=document.getElementById('options-grid');
+  grid.innerHTML='';
+
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.innerHTML=`<span class="option-emoji">${opt.emoji}</span><span class="option-text">${opt.text}</span>`;
+    btn.style.animationDelay=(i*.1)+'s';
+    btn.onclick=()=>handleAnswer(opt.correct,btn,q);
+    grid.appendChild(btn);
+  });
+}
+
+function handleAnswer(isCorrect,btn,q){
+  if(answered)return;
+  answered=true;
+  disableAll();
+
+  if(isCorrect){
+    btn.classList.add('correct');
+    score++;
+    playSound('correct');
+    launchConfetti();
+    showFeedback(true,'🎉',q.goodMsg,q.goodSub);
+    setTimeout(()=>{
+      hideFeedback();
+      nextQuestion();
+    },2200);
+  } else {
+    btn.classList.add('wrong');
+    playSound('wrong');
+    const wm=WRONG_MSGS[Math.floor(Math.random()*WRONG_MSGS.length)];
+    showFeedback(false,wm.emoji,wm.msg,wm.sub);
+    setTimeout(()=>{
+      hideFeedback();
+      btn.classList.remove('wrong');
+      answered=false;
+      enableAll();
+    },1800);
+  }
+}
+
+function disableAll(){document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);}
+function enableAll(){document.querySelectorAll('.option-btn').forEach(b=>b.disabled=false);}
+
+function nextQuestion(){
+  currentQ++;
+  if(currentQ>=10){showResults();}
+  else{loadQuestion();}
+}
+
+function showFeedback(good,emoji,msg,sub){
+  const ov=document.getElementById('overlay');
+  const fb=document.getElementById('feedback-bubble');
+  document.getElementById('fb-emoji').textContent=emoji;
+  document.getElementById('fb-msg').textContent=msg;
+  document.getElementById('fb-msg').style.color=good?'#22C55E':'#F97316';
+  document.getElementById('fb-sub').textContent=sub;
+  ov.classList.add('show');
+  fb.classList.add('show');
+  fb.style.animation='none';
+  void fb.offsetWidth;
+  fb.style.animation='';
+}
+
+function hideFeedback(){
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('feedback-bubble').classList.remove('show');
+}
+
+function launchConfetti(){
+  const colors=['#FF6B9D','#A855F7','#3B82F6','#22C55E','#EAB308','#F97316','#14B8A6','#EC4899'];
+  const shapes=['★','●','♦','▲','❤'];
+  for(let i=0;i<60;i++){
+    const p=document.createElement('div');
+    p.className='confetti-piece';
+    p.style.left=Math.random()*100+'vw';
+    p.style.top='-20px';
+    p.style.animationDelay=(Math.random()*1.5)+'s';
+    p.style.animationDuration=(2+Math.random()*2)+'s';
+    p.style.color=colors[Math.floor(Math.random()*colors.length)];
+    p.style.fontSize=(10+Math.random()*16)+'px';
+    p.style.background='none';
+    p.style.width='auto';
+    p.style.height='auto';
+    p.textContent=shapes[Math.floor(Math.random()*shapes.length)];
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),4000);
+  }
+}
+
+function showResults(){
+  document.getElementById('progress-fill').style.width='100%';
+  showScreen('result-screen');
+
+  const final=document.getElementById('final-score');
+  let n=0;
+  const t=setInterval(()=>{
+    n++;final.textContent=n;
+    if(n>=score)clearInterval(t);
+  },120);
+
+  const starsRow=document.getElementById('stars-row');
+  starsRow.innerHTML='';
+  const starCount=score>=8?5:score>=6?4:score>=4?3:score>=2?2:1;
+  for(let i=0;i<5;i++){
+    const s=document.createElement('span');
+    s.className='result-star'+(i<starCount?'':' dim');
+    s.style.animationDelay=(i*.1+.3)+'s';
+    s.textContent='⭐';
+    starsRow.appendChild(s);
+  }
+
+  const msgs=[
+    {min:10,emoji:'🏆',title:'¡Eres un campeón!',msg:'¡Perfecto! Eres el mejor amigo del mundo. Siempre tratas a todos con mucho amor y respeto. 🌟💛'},
+    {min:8,emoji:'🌟',title:'¡Increíble!',msg:'¡Casi perfecto! Eres muy buena persona y sabes cómo tratar a los demás con cariño. ¡Sigue así! 🎉'},
+    {min:6,emoji:'😊',title:'¡Muy bien!',msg:'¡Lo hiciste genial! Sabes mucho sobre respetar y querer a los demás. ¡Sigue practicando! 💪'},
+    {min:4,emoji:'🌈',title:'¡Buen intento!',msg:'¡Vas muy bien! Cada día aprendemos más sobre ser buenos amigos. ¡Inténtalo de nuevo! 🤗'},
+    {min:0,emoji:'💛',title:'¡No te rindas!',msg:'¡Lo importante es aprender! Vuelve a jugar y practica cómo ser un gran amigo. ¡Tú puedes! 🌸'}
+  ];
+
+  const r=msgs.find(m=>score>=m.min);
+  document.getElementById('result-emoji').textContent=r.emoji;
+  document.getElementById('result-title').textContent=r.title;
+  document.getElementById('result-msg').textContent=r.msg;
+
+  if(score>=8)launchConfetti();
+}
+
+function resetGame(){
+  currentQ=0;score=0;
+  showScreen('start-screen');
+}
+
+const AudioCtx=window.AudioContext||window.webkitAudioContext;
+let actx=null;
+
+function playSound(type){
+  try{
+    if(!actx)actx=new AudioCtx();
+    const o=actx.createOscillator();
+    const g=actx.createGain();
+    o.connect(g);g.connect(actx.destination);
+    if(type==='correct'){
+      o.frequency.setValueAtTime(523,actx.currentTime);
+      o.frequency.setValueAtTime(659,actx.currentTime+.1);
+      o.frequency.setValueAtTime(784,actx.currentTime+.2);
+      g.gain.setValueAtTime(.3,actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.6);
+      o.start(actx.currentTime);o.stop(actx.currentTime+.6);
+    } else {
+      o.frequency.setValueAtTime(220,actx.currentTime);
+      o.frequency.setValueAtTime(180,actx.currentTime+.15);
+      g.gain.setValueAtTime(.15,actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.4);
+      o.start(actx.currentTime);o.stop(actx.currentTime+.4);
+    }
+  }catch(e){}
+}
+
+buildBg();
+</script>
+</body>
+</html>
